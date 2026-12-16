@@ -417,7 +417,7 @@ function WorldClock({ w }: WidgetProps) {
           <div key={zone} class={`world-row${night ? " night" : ""}`}>
             <Icon name={night ? "moon" : "sun"} size={18} />
             <span class="world-city">
-              <span class="world-name">{cityOf(zone)}</span>
+              {cityOf(zone)}
               <small>{[days ? t(days > 0 ? "hub.tomorrow" : "hub.yesterday") : "", shift].filter(Boolean).join(", ")}</small>
             </span>
             <span class="world-time">{now.toLocaleTimeString(locale(), { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: w.hours === "12" })}</span>

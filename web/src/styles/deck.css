@@ -1238,9 +1238,8 @@ button {
 }
 
 .world-city {
-  display: flex;
+  display: block;
   flex: 1;
-  flex-direction: column;
   min-width: 0;
   overflow: hidden;
   color: var(--text);
@@ -1250,14 +1249,10 @@ button {
   white-space: nowrap;
 }
 
-/* A flex container has no ellipsis of its own: each line cuts itself with one. */
-.world-name,
 .world-city small {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.world-city small {
   color: var(--text-2);
   font-size: 0.75em;
   font-weight: 400;
