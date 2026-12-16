@@ -1216,7 +1216,8 @@ button {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-rows: repeat(var(--n), 1fr);
+  /* One column that can shrink: an auto column grows to the widest row and pushes the times out of the tile. */
+  grid-template: repeat(var(--n), 1fr) / minmax(0, 1fr);
   padding: 8px 16px;
 }
 
@@ -1249,6 +1250,13 @@ button {
   white-space: nowrap;
 }
 
+/* A flex container has no ellipsis of its own: each line cuts itself with one. */
+.world-name,
+.world-city small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .world-city small {
   color: var(--text-2);
   font-size: 0.75em;
@@ -1256,8 +1264,9 @@ button {
 }
 
 .world-time {
+  flex: none;
   color: var(--text);
-  font-size: calc(clamp(16px, min(calc(42cqh / var(--n)), 14cqw), 44px) * var(--ts, 1));
+  font-size: calc(clamp(16px, min(calc(42cqh / var(--n)), 11cqw), 44px) * var(--ts, 1));
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   letter-spacing: -0.02em;
