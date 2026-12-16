@@ -234,14 +234,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A scrolling list clips sideways too: the padding leaves room for the ring of a friend in a game, the margin takes it back. */
 .steam-friends ul {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 4px;
   min-height: 0;
-  margin: 0;
-  padding: 0;
+  margin: -4px;
+  padding: 4px;
   overflow-y: auto;
   list-style: none;
   scrollbar-width: none;
