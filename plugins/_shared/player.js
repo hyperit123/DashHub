@@ -345,6 +345,8 @@ function Panels({ w, m, source, panel }) {
 				(p) => html` <button
 					key=${p.id}
 					role="tab"
+					aria-label=${p.label}
+					title=${p.label}
 					class=${`ps-tab${p === current ? " on" : ""}`}
 					aria-selected=${p === current}
 					onClick=${() => setOpen(p.id)}>
@@ -356,12 +358,16 @@ function Panels({ w, m, source, panel }) {
 	</div>`;
 }
 
+// How the full-screen view is laid out: the widget's `sheet` setting (the CSS decides what each one does on a phone).
+const SHEETS = ["side", "large", "lyrics", "focus"];
+
 function PlayerSheet({ w, source, panel }) {
 	const m = source.read(w) ?? {};
 	const [pos, jump] = usePosition(m, 250);
 	if (!m.has) return html`<${Nothing} source=${source} big w=${w} />`;
 	const immersive = w.immersive !== false;
-	return html` <div class=${`ps${immersive ? " immersive" : ""}${source.id ? ` src-${source.id}` : ""}`}>
+	const layout = SHEETS.includes(w.sheet) ? w.sheet : "side";
+	return html` <div class=${`ps l-${layout}${immersive ? " immersive" : ""}${source.id ? ` src-${source.id}` : ""}`}>
 		${immersive && html`<img class="ps-bg" src=${source.art(m, w)} alt="" />`}
 		<div class="ps-side">
 			<${Art} src=${source.art(m, w)} />

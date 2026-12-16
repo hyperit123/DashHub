@@ -106,7 +106,7 @@ Every widget also takes `bg` (a background color such as `#1c3f6e`), `textSize` 
 | type | size | needs | fields |
 |---|---|---|---|
 | `system.stats` | 4 × 2 | built in | `metrics` |
-| `media.player` | 8 × 4 | media | `design` (ambient, vinyl, classic, cover, minimal, bar, art), `seek`, `immersive`, `expand`, `style` (fill, glow, karaoke, pop) |
+| `media.player` | 8 × 4 | media | `design` (ambient, vinyl, classic, cover, minimal, bar, art), `seek`, `immersive`, `expand`, `sheet` (the full-screen layout: side, large, lyrics, focus), `style` (fill, glow, karaoke, pop) |
 | `media.lyrics` | 6 × 4 | media | `style` |
 | `spotify.player` | 8 × 4 | spotify | same as `media.player` |
 | `weather.now` | 4 × 2 | weather | `expand` |

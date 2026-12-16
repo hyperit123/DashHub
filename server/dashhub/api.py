@@ -41,6 +41,9 @@ def player(type, label, icon="music", fields=(), may=(), designs=None):
         field("seek", "shared.player_show_progress", kind="bool", default=True),
         field("immersive", "shared.player_immersive", kind="bool", default=True),
         field("expand", "shared.player_expand", kind="bool", default=True),
+        field("sheet", "shared.player_sheet", kind="variant", default="side", when="expand", choices=[
+            ["side", "shared.sheet_side"], ["large", "shared.sheet_large"], ["lyrics", "shared.sheet_lyrics"],
+            ["focus", "shared.sheet_focus"]]),
         LYRICS_STYLE,
     ])
 

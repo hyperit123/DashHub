@@ -435,7 +435,9 @@
 	filter: blur(56px) brightness(0.36) saturate(1.35);
 }
 
-.ps > :not(.ps-bg) {
+/* Everything sits above the blurred cover. No specificity, so a child that positions itself (a source's badge, the
+   Spotify in-view marker) stays out of the grid instead of taking the lyrics' cell. */
+:where(.ps > :not(.ps-bg)) {
 	position: relative;
 }
 
@@ -1442,6 +1444,7 @@
 }
 
 .ps-tabs {
+	container: ps-tabs / inline-size;
 	display: flex;
 	gap: 8px;
 	overflow-x: auto;
@@ -1469,6 +1472,17 @@
 	transform: scale(0.96);
 }
 
+/* A narrow column: only the open tab keeps its name, so the row doesn't run off the side. */
+@container ps-tabs (max-width: 430px) {
+	.ps-tab:not(.on) {
+		padding: 0 14px;
+	}
+
+	.ps-tab:not(.on) > span {
+		display: none;
+	}
+}
+
 .ps-tab.on {
 	background: var(--accent);
 	color: var(--on-accent);
@@ -1482,4 +1496,70 @@
 	position: relative;
 	min-height: 0;
 	overflow: hidden;
+}
+
+/* Full-screen layouts, picked with the widget's "Full-screen layout" setting. "side" is the base above. A phone or a short
+   window keeps it whatever is chosen: there is no room for the others. */
+@media (min-width: 701px) and (min-height: 461px) {
+	/* A wider cover column: the cover grows with it, as far as the height lets it. */
+	.ps.l-large {
+		grid-template-columns: minmax(320px, 44%) minmax(0, 1fr);
+		gap: 56px;
+	}
+
+	/* Lyrics fill the screen and the player is one bar along the bottom. */
+	.ps.l-lyrics {
+		grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+		gap: 20px;
+		padding: 28px 84px 28px 56px;
+	}
+
+	.ps.l-lyrics > :is(.ps-main, .ly) {
+		grid-area: 1 / 1;
+	}
+
+	.ps.l-lyrics > .ps-side {
+		grid-area: 2 / 1;
+		display: grid;
+		grid-template: "art info ctrl" auto "seek seek seek" auto / 80px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 4px 20px;
+	}
+
+	.ps.l-lyrics .ps-side .mp-art {
+		width: 80px;
+		height: 80px;
+	}
+
+	.ps.l-lyrics .ps-side .mp-ctrl {
+		flex-wrap: nowrap;
+	}
+
+	.ps.l-lyrics .ps-side .mp-more {
+		width: auto;
+	}
+
+	/* Only the cover and the buttons, in the middle. */
+	.ps.l-focus {
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+		justify-items: center;
+		padding: 28px 84px;
+	}
+
+	.ps.l-focus > :is(.ps-main, .ly, .ly-credit) {
+		display: none;
+	}
+
+	.ps.l-focus > .ps-side {
+		width: min(100%, 560px);
+	}
+
+	.ps.l-focus .ps-side .mp-info {
+		align-items: center;
+		text-align: center;
+	}
+
+	.ps.l-focus .ps-side .mp-title {
+		font-size: calc(26px * var(--ts, 1));
+	}
 }
