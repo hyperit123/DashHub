@@ -166,6 +166,60 @@ def headset(state):
              "source": "SteelSeries", "kind": "headphones"}]
 
 
+# macOS lists the battery of a Bluetooth accessory that reports one (a keyboard, a mouse, headphones) among its power sources.
+ACCESSORY_KINDS = {"keyboard": "keyboard", "mouse": "mouse", "trackpad": "mouse", "gamepad": "gamepad", "gamecontroller": "gamepad",
+                   "headphones": "headphones", "headset": "headphones", "speaker": "headphones"}
+# Apple's own devices are read from IORegistry and system_profiler (with their model names): listing them here would show them twice.
+APPLE_VENDORS = {0x4C, 0x5AC}
+
+
+def accessory_batteries(sources):
+    out = []
+    for source in sources:
+        if not isinstance(source, dict) or source.get("Type") != "Accessory Source" or source.get("Vendor ID") in APPLE_VENDORS:
+            continue
+        name, now, full = source.get("Name"), source.get("Current Capacity"), source.get("Max Capacity", 100)
+        numbers = all(isinstance(n, (int, float)) and not isinstance(n, bool) for n in (now, full))
+        if not isinstance(name, str) or not name.strip() or not numbers or full <= 0:
+            continue
+        device = {"name": name.strip(), "level": max(0, min(100, round(now * 100 / full))),
+                  "charging": bool(source.get("Is Charging")), "source": "Bluetooth"}
+        kind = ACCESSORY_KINDS.get(re.sub(r"[^a-z]", "", str(source.get("Accessory Category") or "").lower()))
+        if kind:
+            device["kind"] = kind
+        out.append(device)
+    return out
+
+
+def macos_accessories():
+    import objc
+    from ctypes.util import find_library
+
+    iokit = ctypes.CDLL(find_library("IOKit"))
+    core = ctypes.CDLL(find_library("CoreFoundation"))
+    iokit.IOPSCopyPowerSourcesByType.restype = iokit.IOPSCopyPowerSourcesList.restype = iokit.IOPSGetPowerSourceDescription.restype = ctypes.c_void_p
+    iokit.IOPSCopyPowerSourcesByType.argtypes = [ctypes.c_int]
+    iokit.IOPSCopyPowerSourcesList.argtypes = [ctypes.c_void_p]
+    iokit.IOPSGetPowerSourceDescription.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    core.CFRelease.argtypes = [ctypes.c_void_p]
+    info = iokit.IOPSCopyPowerSourcesByType(0)  # 0: the internal battery and the accessories
+    if not info:
+        return []
+    listed = iokit.IOPSCopyPowerSourcesList(info)
+    sources = []
+    try:
+        for source in objc.objc_object(c_void_p=listed) if listed else ():
+            description = iokit.IOPSGetPowerSourceDescription(info, objc.pyobjc_id(source))
+            if description:
+                sources.append(dict(objc.objc_object(c_void_p=description)))
+    finally:
+        # Both "Copy" calls return a reference the caller owns.
+        if listed:
+            core.CFRelease(listed)
+        core.CFRelease(info)
+    return accessory_batteries(sources)
+
+
 def slug(name):
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "device"
 
@@ -259,6 +313,11 @@ class Battery(Plugin):
                     found += await asyncio.to_thread(dualsense)
                 except Exception:
                     pass
+            # Last, so a device already read above keeps its reading when macOS lists it too.
+            try:
+                found += await asyncio.to_thread(macos_accessories)
+            except Exception:
+                pass
             return self._publish(found)
         if sys.platform != "win32":
             found = headset(self.host.state.get("sonar"))
