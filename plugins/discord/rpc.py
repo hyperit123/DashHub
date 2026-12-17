@@ -179,6 +179,7 @@ class Discord:
                       "output": 100, "channel": None, "members": [], "channels": {}, "messages": False,
                       "notifications": False, "declined": []}
         self.transport = None
+        self._writer = None  # the unix socket's StreamWriter: it has to stay referenced while the connection is in use
         self.pending = {}
         self.channel_id = None
         self.guild_id = None
@@ -322,7 +323,7 @@ class Discord:
     def _cleanup(self):
         if self.transport:
             self.transport.close()
-        self.transport = None
+        self.transport = self._writer = None
         self.channel_id = self.guild_id = self.speaking_for = None
         self.followed = []
         self.granted = []
@@ -351,6 +352,7 @@ class Discord:
                     transport, _ = await loop.create_pipe_connection(lambda: asyncio.StreamReaderProtocol(reader), path)
                     return reader, transport
                 reader, writer = await asyncio.open_unix_connection(path)
+                self._writer = writer  # only its transport is used, but a StreamWriter that is collected closes the socket
                 return reader, writer.transport
             except OSError:
                 continue

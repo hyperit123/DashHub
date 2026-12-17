@@ -1,4 +1,5 @@
 import asyncio
+import gc
 import importlib.util
 import json
 import os
@@ -313,6 +314,40 @@ def migration_test():
     assert all(f["key"] != "client_secret" for f in discord.Discord.settings)
 
 
+async def socket_test():
+    """The real _open() on a real Unix socket: the connection must outlive garbage collection (a collected StreamWriter closes it)."""
+    if sys.platform == "win32":
+        return  # named pipes: no StreamWriter is involved
+    folder = Path(tempfile.mkdtemp())
+    path = str(folder / "discord-ipc-0")
+
+    async def discord_side(reader, writer):
+        head = await reader.readexactly(8)
+        await reader.readexactly(struct.unpack("<II", head)[1])  # the handshake
+        await asyncio.sleep(0.05)  # answers once the client has let go of everything but the transport
+        data = json.dumps({"cmd": "DISPATCH", "evt": "READY", "data": {"v": 1}}).encode()
+        writer.write(struct.pack("<II", 1, len(data)) + data)
+        await writer.drain()
+        writer.close()
+
+    server = await asyncio.start_unix_server(discord_side, path)
+    rpc = discord.Rpc(folder / "socket.json", None, lambda: None, lambda *_: None)
+    real_paths = rpcmod.ipc_paths
+    rpcmod.ipc_paths = lambda env=None, platform=None: [(path, True)]
+    try:
+        reader, rpc.transport = await rpc._open()
+        rpc._send(0, {"v": 1, "client_id": "111"})
+        gc.collect()
+        op, msg = await asyncio.wait_for(rpc._read(reader), 3)
+        assert op == 1 and msg["evt"] == "READY", (op, msg)
+    finally:
+        rpcmod.ipc_paths = real_paths
+        if rpc.transport:
+            rpc.transport.close()
+        server.close()
+        await server.wait_closed()
+
+
 async def main():
     host = Host()
     plugin = discord.Discord(host, HERE)
@@ -528,5 +563,6 @@ async def main():
 
 
 migration_test()
+asyncio.run(socket_test())
 asyncio.run(main())
 print("discord: ok")
